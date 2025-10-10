@@ -6,12 +6,16 @@ certifi==2025.10.5
     # via requests
 charset-normalizer==3.4.3
     # via requests
+click==8.3.0
+    # via uvicorn
 django==5.2.7
     # via django-jazzmin
 django-jazzmin==3.0.1
     # via ssg-deployer (pyproject.toml)
 gunicorn==23.0.0
     # via ssg-deployer (pyproject.toml)
+h11==0.16.0
+    # via uvicorn
 idna==3.10
     # via requests
 packaging==25.0
@@ -26,3 +30,5 @@ sqlparse==0.5.3
     # via django
 urllib3==2.5.0
     # via requests
+uvicorn==0.37.0
+    # via ssg-deployer (pyproject.toml)
