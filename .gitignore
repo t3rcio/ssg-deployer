@@ -205,3 +205,28 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+
+# Settings env
+settings_env.py
+settings_env/
+settings.ini
+
+#Logs
+_logs/
+
+# Media files
+media/
+
+# Static files
+static/
+
+# Sites files
+sites/
+
+# Database files
+data/
+control-socket/conf.json
+control-socket/version
+__control-socket/conf.json
+__control-socket/version
