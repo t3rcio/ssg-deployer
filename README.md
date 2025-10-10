@@ -62,3 +62,68 @@ Contribuições
 - Pull requests são bem-vindos. Para alterações que mexem em deploy/Unit, testes manuais são recomendados em um ambiente isolado.
 
 
+
+English translation
+===================
+
+Brief description
+-----------------
+SSG Deployer is a small Django application to manage static sites and deploy their content to NGINX Unit. The project allows registering clients and sites, uploading a ZIP with the site's files and publishing (deploy) via Unit using the control API.
+
+Main features
+- Dashboard listing clients and sites
+- ZIP upload and extraction to deploy directory
+- Incremental deploy to NGINX Unit (does not overwrite existing configuration)
+- Enable/disable site via UI (which calls the API to deploy/undeploy)
+
+Requirements
+- Docker and Docker Compose
+- Python 3.11 (only for local development without containers)
+
+How to run with Docker Compose
+-----------------------------
+1. Create a `.env` file in the project root with the environment variables used in `docker-compose.yml`:
+
+```text
+DB_NAME=ssg_db
+DB_USER=ssg_user
+DB_PASSWORD=change_me
+# add other variables if needed
+```
+
+2. Start the services:
+
+```bash
+docker compose up -d --build
+```
+
+3. Exposed services (as configured in `docker-compose.yml`):
+- Web (NGINX Unit): port 80 (mapped to host port 80)
+- Unit control API: inside the container Unit is configured to listen on `0.0.0.0:9000` (use `curl http://localhost:9000` to test)
+
+4. Important volumes:
+- `./sites` → mapped to `/var/www/sites` inside the Unit container (read-only). Extracted files are placed under `settings.DEPLOY_PATH` (defaults to `./sites`).
+- `./unit_data` → Unit persistent data
+
+Running locally (without Docker)
+---------------------------------
+If you prefer to run the Django application locally, use a Python 3.11 environment, install dependencies and run:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Notes about Unit
+- The project expects `settings.UNIT_API_URL` to point to the Unit control API (for example `http://localhost:9000/config/`). Adjust according to your installation.
+- When enabling/reactivating a site from the dashboard, the app will GET the current Unit configuration and merge/update the host route, then PUT the updated configuration.
+- When disabling a site, the corresponding route will be removed from Unit's configuration.
+
+Contributions
+- Pull requests are welcome. For changes touching deploy/Unit, manual testing in an isolated environment is recommended.
+
+
