@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+    <style>
+      /* Small visual tweaks */
+      .card .cliente {
+        font-weight: 600;
+      }
+      .card .site {
+        color: #6c757d;
+      }
+      .search-row {
+        gap: .5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="#">SSG Deployer</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
+    </nav>
+
+    <main class="container my-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Dashboard</h1>
+        <div class="d-flex search-row">
+          <form class="d-flex" method="get" action="">
+            <input name="q" class="form-control form-control-sm" type="search" placeholder="Pesquisar cliente ou site" aria-label="Pesquisar">
+            <button class="btn btn-sm btn-outline-primary ms-2" type="submit">Buscar</button>
+          </form>
+
+          <!-- Button to trigger Add Site modal -->
+          <button type="button" class="btn btn-sm btn-primary ms-2" data-bs-toggle="modal" data-bs-target="#addSiteModal">
+            Adicionar Site
+          </button>
+
+          <!-- Button to trigger Add Cliente modal -->
+          <button type="button" class="btn btn-sm btn-success ms-2" data-bs-toggle="modal" data-bs-target="#addClienteModal">
+            Adicionar Cliente
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      {% if messages %}
+        <div class="mb-3">
+          {% for message in messages %}
+            {% if 'error' in message.tags %}
+              <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% elif 'warning' in message.tags %}
+              <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% else %}
+              <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {# Tabs: Sites and Clientes #}
+      <ul class="nav nav-tabs mb-3" id="dashboardTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="sites-tab" data-bs-toggle="tab" data-bs-target="#sites" type="button" role="tab" aria-controls="sites" aria-selected="true">
+            Sites <span class="badge bg-secondary ms-2">{{ sites|length }}</span>
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="clientes-tab" data-bs-toggle="tab" data-bs-target="#clientes" type="button" role="tab" aria-controls="clientes" aria-selected="false">
+            Clientes <span class="badge bg-secondary ms-2">{{ clientes|length }}</span>
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="dashboardTabsContent">
+        <div class="tab-pane fade show active" id="sites" role="tabpanel" aria-labelledby="sites-tab">
+          <div class="row g-3">
+            {% if sites %}
+              {% for s in sites %}
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                  <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                      <h5 class="card-title cliente">{{ s.name }}</h5>
+                      <small>Porta: {{ s.port }}</small>
+                      <p class="card-text site mb-2">{% if s.description %}{{ s.description|truncatechars:80 }}{% else %}<span class="text-muted">Sem descrição</span>{% endif %}</p>
+
+                      {% if s.url %}
+                        <a href="{{ s.url }}" class="btn btn-sm btn-primary mt-auto" target="_blank" rel="noopener">Abrir site</a>
+                      {% else %}
+                        <span class="mt-auto text-muted small">URL não disponível</span>
+                      {% endif %}
+                    </div>
+                    <div class="card-footer bg-transparent border-0 d-flex justify-content-between align-items-center">
+                      <small class="text-muted">Cliente: <strong>{{ s.cliente }}</strong></small>
+                      <div>
+                        <div class="form-check form-switch mb-0">
+                          <input class="form-check-input site-toggle" type="checkbox" id="site-toggle-{{ s.pk }}" data-site-id="{{ s.pk }}" data-site-name="{{ s.name }}" {% if s.status %}checked{% endif %}>
+                          <label class="form-check-label small ms-2" for="site-toggle-{{ s.pk }}">Ativo</label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="col-12">
+                <div class="alert alert-info" role="alert">
+                  Nenhum site encontrado. Verifique os dados ou adicione novos registros.
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="tab-pane fade" id="clientes" role="tabpanel" aria-labelledby="clientes-tab">
+          <div class="row g-3">
+            {% if clientes %}
+              {% for c in clientes %}
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                  <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                      <h5 class="card-title">{{ c.name }}</h5>
+                      <p class="card-text mb-1"><strong>Email:</strong> {{ c.email }}</p>
+                      <p class="card-text mb-1"><strong>Telefone:</strong> {{ c.phone }}</p>
+                      <p class="card-text small text-muted">{% if c.address %}{{ c.address|truncatechars:80 }}{% else %}Sem endereço{% endif %}</p>
+                    </div>
+                    <div class="card-footer bg-transparent border-0 d-flex justify-content-between align-items-center">
+                      <small class="text-muted">Criado: {{ c.created_at|date:"d/m/Y" }}</small>
+                      {% if c.ativo %}
+                        <span class="badge bg-success">Ativo</span>
+                      {% else %}
+                        <span class="badge bg-secondary">Inativo</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="col-12">
+                <div class="alert alert-info" role="alert">
+                  Nenhum cliente encontrado. Adicione novos clientes para começar.
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <footer class="mt-4 text-muted small">
+        <div class="d-flex justify-content-between">
+          <div>© {{ now|date:"Y" }} SSG Deployer</div>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Add Site Modal -->
+    <div class="modal fade" id="addSiteModal" tabindex="-1" aria-labelledby="addSiteModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="addSiteModalLabel">Adicionar Novo Site</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <form method="post" action="{% url 'dashboard' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="site">
+            <div class="modal-body">
+              <div class="mb-3">
+                <label for="id_cliente" class="form-label">Cliente</label>
+                <select class="form-select" id="id_cliente" name="cliente">
+                  <option value="">-- selecione --</option>
+                  {% for c in clientes %}
+                    <option value="{{ c.pk }}">{{ c.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <label for="id_name" class="form-label">Nome do Site</label>
+                  <input type="text" class="form-control" id="id_name" name="name" required>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="id_url" class="form-label">URL</label>
+                  <input type="url" class="form-control" id="id_url" name="url">
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="id_port" class="form-label">Porta</label>
+                  <input type="number" class="form-control" id="id_port" name="port" min="0">
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="id_status" class="form-label d-block">Status</label>
+                  <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="id_status" name="status" checked>
+                    <label class="form-check-label" for="id_status">Ativo</label>
+                  </div>
+                </div>
+                <div class="col-12">
+                  <label for="id_description" class="form-label">Descrição</label>
+                  <textarea class="form-control" id="id_description" name="description" rows="3"></textarea>
+                </div>
+                <div class="col-12">
+                  <label for="id_zip_file" class="form-label">Upload ZIP</label>
+                  <input class="form-control" type="file" id="id_zip_file" name="zip_file" accept=".zip">
+                  <div class="form-text">Opcional: envie um arquivo .zip com o conteúdo do site. Será descompactado em servidor.</div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Salvar Site</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Cliente Modal -->
+    <div class="modal fade" id="addClienteModal" tabindex="-1" aria-labelledby="addClienteModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="addClienteModalLabel">Adicionar Novo Cliente</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <form method="post" action="{% url 'dashboard' %}">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="cliente">
+            <div class="modal-body">
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <label for="id_cliente_name" class="form-label">Nome</label>
+                  <input type="text" class="form-control" id="id_cliente_name" name="name" required>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="id_cliente_email" class="form-label">Email</label>
+                  <input type="email" class="form-control" id="id_cliente_email" name="email">
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="id_cliente_phone" class="form-label">Telefone</label>
+                  <input type="text" class="form-control" id="id_cliente_phone" name="phone">
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="id_cliente_ativo" class="form-label d-block">Ativo</label>
+                  <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="id_cliente_ativo" name="ativo" checked>
+                    <label class="form-check-label" for="id_cliente_ativo">Ativo</label>
+                  </div>
+                </div>
+                <div class="col-12">
+                  <label for="id_cliente_address" class="form-label">Endereço</label>
+                  <textarea class="form-control" id="id_cliente_address" name="address" rows="2"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-success">Salvar Cliente</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap 5 JS (optional, for navbar and interactivity) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+    <script>
+      // Attach confirm dialog to each site toggle switch
+      document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.site-toggle').forEach(function (el) {
+          el.addEventListener('change', function (e) {
+            const siteId = el.dataset.siteId || el.getAttribute('data-site-id');
+            const siteName = el.dataset.siteName || el.getAttribute('data-site-name') || siteId;
+            const willActivate = el.checked;
+            const action = willActivate ? 'ativar' : 'inativar';
+            const ok = confirm(`Deseja realmente ${action} o site "${siteName}" (id ${siteId})?`);
+            if (!ok) {
+              // revert checkbox
+              el.checked = !willActivate;
+            } else {
+              // send POST to server to persist
+              const url = `/sites/${siteId}/toggle/`;
+              // get CSRF token from cookie
+              function getCookie(name) {
+                const value = `; ${document.cookie}`;
+                const parts = value.split(`; ${name}=`);
+                if (parts.length === 2) return parts.pop().split(';').shift();
+              }
+              const csrftoken = getCookie('csrftoken');
+
+              fetch(url, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify({ status: willActivate })
+              }).then(resp => {
+                if (!resp.ok) throw new Error('Erro ao atualizar status do site');
+                return resp.json();
+              }).then(data => {
+                alert(data.message || 'Status atualizado');
+              }).catch(err => {
+                alert('Falha ao atualizar status: ' + err.message);
+                // revert checkbox on error
+                el.checked = !willActivate;
+              });
+            }
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
