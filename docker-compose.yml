@@ -1,0 +1,68 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres
+    container_name: ssgdeployer-db
+    restart: always
+    volumes:
+      - ./data/db:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    networks:
+      ssgdeployer-net:
+        ipv4_address: 178.84.0.2 
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5 
+  webserver:
+    image: unit:1.33.0-python3.11
+    container_name: ssgdeployer-unit
+    restart: unless-stopped
+    ports:    
+      - "80:80"
+    extra_hosts:
+      - "app:178.84.0.4"    
+    volumes:
+      - ./sites:/var/www/sites:ro      
+      - ./unit_data:/var/lib/unit
+      - ./control-socket:/var/lib/unit
+      - .:/opt/app/ssg-deployer:ro
+    command: ["unitd", "--no-daemon", "--control", "0.0.0.0:9000"]
+    networks:
+      ssgdeployer-net:
+        ipv4_address: 178.84.0.3
+  app:
+    build: .
+    container_name: ssgdeployer-app
+    restart: unless-stopped
+    environment:
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_HOST=db
+      - DB_PORT=5432
+      - ENVIRONMENT=production      
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      ssgdeployer-net:
+        ipv4_address: 178.84.0.4
+
+volumes:
+  unit_data:
+
+networks:
+  ssgdeployer-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 178.84.0.0/24
+          gateway: 178.84.0.1  
