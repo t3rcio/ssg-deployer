@@ -194,4 +194,4 @@ LOGGING = {
 DEPLOY_PATH = os.path.join(BASE_DIR, 'sites')
 NGINX_CONF_PATH = os.path.join(BASE_DIR, 'nginx_conf')
 UNIT_API_URL = getattr(settings_env, 'UNIT_API_URL', 'http://localhost:9000/config/')
-CSRF_TRUSTED_ORIGINS = ["https://deployer.linkei.app.br","http://localhost"]
+CSRF_TRUSTED_ORIGINS = settings_env.CSRF_TRUSTED_ORIGINS
