@@ -1,9 +1,8 @@
 import json
 import requests
 from django.core.management.base import BaseCommand, CommandError
-from django.conf import settings
 
-UNIT_API_URL = settings.UNIT_API_URL
+UNIT_API_URL = 'http://webserver:9000'
 
 class Command(BaseCommand):
     help = '''
