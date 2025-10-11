@@ -6,18 +6,22 @@ from django.conf import settings
 UNIT_API_URL = settings.UNIT_API_URL
 
 class Command(BaseCommand):
-    help = "Configura HTTPS no NGINX Unit enviando certificado e chave via API"
+    help = '''
+    Configura HTTPS no NGINX Unit enviando certificado e chave via API;
+    1) Gere o certificando manualmente (ex: Let's Encrypt, etc);
+    2) Concatente o certificado e a chave em um único arquivo .pem:
+       cat cert.pem chain.pem privkey.pem > blundle.pem    
+    3) Execute este comando, passando o caminho do arquivo .pem:
+       python manage.py configure_https --cert /caminho/para/blundle.pem --name meu_cert --port 443
+    
+       https://unit.nginx.org/certificates/    
+    '''
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--cert",
             required=True,
             help="Caminho completo do arquivo .crt"
-        )
-        parser.add_argument(
-            "--key",
-            required=True,
-            help="Caminho completo do arquivo .key"
         )
         parser.add_argument(
             "--name",
@@ -53,15 +57,6 @@ class Command(BaseCommand):
         )
         if resp.status_code >= 300:
             raise CommandError(f"Erro ao enviar certificado: {resp.text}")
-
-        # Envia a chave privada
-        self.stdout.write("➡️  Enviando chave privada...")
-        resp = requests.put(
-            f"{UNIT_API_URL}/certificates/{name}/key",
-            data=key_data,
-        )
-        if resp.status_code >= 300:
-            raise CommandError(f"Erro ao enviar chave: {resp.text}")
 
         # Configura o listener HTTPS
         self.stdout.write(f"➡️  Configurando listener HTTPS na porta {port}...")
