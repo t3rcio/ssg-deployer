@@ -3,15 +3,14 @@ import requests
 from django.core.management.base import BaseCommand, CommandError
 
 UNIT_API_URL = "http://webserver:9000"
-STATIC_PATH = "/app/static"
+STATIC_PATH = "/opt/app/ssg-deployer"
 
 class Command(BaseCommand):
     help = "Configura rota no NGINX Unit para servir arquivos estáticos do Django"
 
     def handle(self, *args, **options):
         self.stdout.write("Configurando rota para arquivos estáticos no NGINX Unit...")
-
-        # JSON da rota para os estáticos
+        __routes = []        
         route_static = {
             "match": {
                 "uri": "/static/*"
@@ -21,7 +20,6 @@ class Command(BaseCommand):
             }
         }
 
-        # Obtém configuração atual do Unit (para preservar rotas existentes)
         try:
             resp = requests.get(f"{UNIT_API_URL}/config/routes")
             if resp.status_code == 404:
@@ -39,15 +37,15 @@ class Command(BaseCommand):
             # remove a existente
             current_routes = [r for r in current_routes if r.get("match", {}).get("uri") != "/static/*"]
 
-        # Adiciona a nova rota
-        current_routes.append(route_static)
+        # STATIC deve ser a primeira rota
+        __routes = [route_static] + current_routes
 
-        # Submete a configuração atualizada ao Unit
+        # Submete ao Unit
         try:
             resp = requests.put(
                 f"{UNIT_API_URL}/config/routes",
                 headers={"Content-Type": "application/json"},
-                data=json.dumps(current_routes)
+                data=json.dumps(__routes)
             )
             if resp.status_code >= 300:
                 raise CommandError(f"Erro ao configurar rota de estáticos: {resp.text}")
